@@ -1,0 +1,70 @@
+From: Brady <brady@aioscilloscope.com>
+Subject: usb: the AIC8800FC customer ids of the AIC8800DC family under 368b (UGREEN AX300 = 368b:88e5)
+Copyright (C) 2026 Olympian LED, Inc.
+
+The AIC8800FC customer ids under vendor 368b (0x88df, 0x88e0-0x88e3 and
+0x88e5) join the USB id table and the chip match as the AIC8800DC, whose
+firmware set they load, as shenmintao/aic8800d80 at 341ac7e7 carries them.
+The UGREEN AX300 USB Wi-Fi adapter is 368b:88e5 once it leaves its
+driver-disk mode, and nothing bound it before.
+
+---
+--- a/src/USB/driver_fw/drivers/aic8800/aic8800_fdrv/aicwf_usb.c
++++ b/src/USB/driver_fw/drivers/aic8800/aic8800_fdrv/aicwf_usb.c
+@@ -2311,7 +2311,10 @@
+ 		usb_dev->chipid = PRODUCT_ID_AIC8801;
+ 		AICWFDBG(LOGINFO, "%s USE AIC8801\r\n", __func__);
+ 		return 0;
+-	}else if(pid == USB_PRODUCT_ID_AIC8800DC || pid == USB_PRODUCT_ID_AIC8800DE){
++	}else if(pid == USB_PRODUCT_ID_AIC8800DC || pid == USB_PRODUCT_ID_AIC8800DE
++		|| pid == USB_PRODUCT_ID_AIC8800FC_CUS1 || pid == USB_PRODUCT_ID_AIC8800FC_CUS2
++		|| pid == USB_PRODUCT_ID_AIC8800FC_CUS3 || pid == USB_PRODUCT_ID_AIC8800FC_CUS4
++		|| pid == USB_PRODUCT_ID_AIC8800FC_CUS5 || pid == USB_PRODUCT_ID_AIC8800FC_CUS6){
+ 		usb_dev->chipid = PRODUCT_ID_AIC8800DC;
+ 		AICWFDBG(LOGINFO, "%s USE AIC8800DC\r\n", __func__);
+ 		return 0;
+@@ -2630,6 +2633,12 @@
+     {USB_DEVICE_AND_INTERFACE_INFO(USB_VENDOR_ID_AIC, USB_PRODUCT_ID_AIC8800D41, 0xff, 0xff, 0xff)},
+     {USB_DEVICE_AND_INTERFACE_INFO(USB_VENDOR_ID_AIC, USB_PRODUCT_ID_AIC8800DC, 0xff, 0xff, 0xff)},
+     {USB_DEVICE_AND_INTERFACE_INFO(USB_VENDOR_ID_AIC, USB_PRODUCT_ID_AIC8800DE, 0xff, 0xff, 0xff)},
++    {USB_DEVICE_AND_INTERFACE_INFO(USB_VENDOR_ID_AIC_V2, USB_PRODUCT_ID_AIC8800FC_CUS1, 0xff, 0xff, 0xff)},
++    {USB_DEVICE_AND_INTERFACE_INFO(USB_VENDOR_ID_AIC_V2, USB_PRODUCT_ID_AIC8800FC_CUS2, 0xff, 0xff, 0xff)},
++    {USB_DEVICE_AND_INTERFACE_INFO(USB_VENDOR_ID_AIC_V2, USB_PRODUCT_ID_AIC8800FC_CUS3, 0xff, 0xff, 0xff)},
++    {USB_DEVICE_AND_INTERFACE_INFO(USB_VENDOR_ID_AIC_V2, USB_PRODUCT_ID_AIC8800FC_CUS4, 0xff, 0xff, 0xff)},
++    {USB_DEVICE_AND_INTERFACE_INFO(USB_VENDOR_ID_AIC_V2, USB_PRODUCT_ID_AIC8800FC_CUS5, 0xff, 0xff, 0xff)},
++    {USB_DEVICE_AND_INTERFACE_INFO(USB_VENDOR_ID_AIC_V2, USB_PRODUCT_ID_AIC8800FC_CUS6, 0xff, 0xff, 0xff)},
+     {USB_DEVICE(USB_VENDOR_ID_AIC, USB_PRODUCT_ID_AIC8800DW)},
+     {USB_DEVICE_AND_INTERFACE_INFO(USB_VENDOR_ID_AIC_V2, USB_PRODUCT_ID_AIC8800D81X2, 0xff, 0xff, 0xff)},
+     {USB_DEVICE(USB_VENDOR_ID_AIC_V2, USB_PRODUCT_ID_AIC8800D89X2)},
+--- a/src/USB/driver_fw/drivers/aic8800/aic8800_fdrv/aicwf_usb.h
++++ b/src/USB/driver_fw/drivers/aic8800/aic8800_fdrv/aicwf_usb.h
+@@ -24,6 +24,14 @@
+ #define USB_PRODUCT_ID_AIC8800DC        0x88dc
+ #define USB_PRODUCT_ID_AIC8800DW        0x88dd
+ #define USB_PRODUCT_ID_AIC8800DE        0x88de
++/* AIC8800FC customer ids of the AIC8800DC family under the 368b vendor id (shenmintao/aic8800d80 aicwf_usb.h);
++ * 368b:88e5 is the UGREEN AX300 (CM760) after its driver-disk eject */
++#define USB_PRODUCT_ID_AIC8800FC_CUS1   0x88df
++#define USB_PRODUCT_ID_AIC8800FC_CUS2   0x88e0
++#define USB_PRODUCT_ID_AIC8800FC_CUS3   0x88e1
++#define USB_PRODUCT_ID_AIC8800FC_CUS4   0x88e2
++#define USB_PRODUCT_ID_AIC8800FC_CUS5   0x88e3
++#define USB_PRODUCT_ID_AIC8800FC_CUS6   0x88e5
+ #define USB_PRODUCT_ID_AIC8800D81       0x8d81
+ #define USB_PRODUCT_ID_AIC8800D81X2     0x8d91
+ #define USB_PRODUCT_ID_AIC8800D89X2     0x8d99
+@@ -32,6 +40,14 @@
+ #define USB_PRODUCT_ID_AIC8800DC        0x88dc
+ #define USB_PRODUCT_ID_AIC8800DW        0x88dd
+ #define USB_PRODUCT_ID_AIC8800DE        0x88de
++/* AIC8800FC customer ids of the AIC8800DC family under the 368b vendor id (shenmintao/aic8800d80 aicwf_usb.h);
++ * 368b:88e5 is the UGREEN AX300 (CM760) after its driver-disk eject */
++#define USB_PRODUCT_ID_AIC8800FC_CUS1   0x88df
++#define USB_PRODUCT_ID_AIC8800FC_CUS2   0x88e0
++#define USB_PRODUCT_ID_AIC8800FC_CUS3   0x88e1
++#define USB_PRODUCT_ID_AIC8800FC_CUS4   0x88e2
++#define USB_PRODUCT_ID_AIC8800FC_CUS5   0x88e3
++#define USB_PRODUCT_ID_AIC8800FC_CUS6   0x88e5
+ #define USB_PRODUCT_ID_AIC8800D81       0x8d81
+ #define USB_PRODUCT_ID_AIC8800D41       0x8d41
+ #define USB_PRODUCT_ID_AIC8800D81X2     0x8d91

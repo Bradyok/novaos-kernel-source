@@ -1,0 +1,29 @@
+From: Brady <brady@aioscilloscope.com>
+Subject: drm/rockchip: logo: the logo's memory is given back when no display keeps it (6.12)
+Copyright (C) 2026 Olympian LED, Inc.
+
+At boot the Rockchip DRM driver tries to keep the picture the boot loader
+left on each output, in memory the boot loader reserved for it. When no
+output could keep the picture, that memory was never given back: it stayed
+reserved for the whole session (4.7 MiB for a 1080p logo). It is now
+returned to the system as soon as the boot logo is given up.
+
+---
+diff --git a/drivers/gpu/drm/rockchip/rockchip_drm_logo.c b/drivers/gpu/drm/rockchip/rockchip_drm_logo.c
+--- a/drivers/gpu/drm/rockchip/rockchip_drm_logo.c
++++ b/drivers/gpu/drm/rockchip/rockchip_drm_logo.c
+@@ -1342,6 +1342,14 @@
+ 	drm_modeset_unlock_all(drm_dev);
+ 	if (ret)
+ 		dev_err(drm_dev->dev, "failed to show kernel logo\n");
++
++	/*
++	 * No route kept U-Boot's picture: drop the reference init_loader_memory() took, as
++	 * the success path above does, so the logo's reserved memory, its IOMMU mapping and
++	 * its drm_mm node are given back once the logo framebuffers built for the routes
++	 * are released (each holds a reference of its own).
++	 */
++	rockchip_free_loader_memory(drm_dev);
+ }
+ 
+ #ifndef MODULE

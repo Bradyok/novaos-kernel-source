@@ -1,0 +1,182 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * Rigol MHO900 oscilloscope board (Rockchip RK3399), the fan under the kernel's thermal framework: the MHO900 board
+ * tree (rk3399-rigol-mho900.dts) with the PWM1 fan a cooling device of the SoC's two thermal zones, stepped by
+ * trips. For a system that runs no fan program of its own, the bare Debian edition; the scope and plain editions
+ * boot rk3399-rigol-mho900.dtb and write the fan's pwm1 from userspace, and the kernel never touches theirs.
+ *
+ * Copyright (C) 2026 Olympian LED, Inc.
+ */
+
+#include "rk3399-rigol-mho900.dts"
+
+/ {
+	model = "Rigol MHO900 oscilloscope (RK3399), fan on the kernel's thermal control";
+};
+
+/*
+ * The fan's levels, as pwm1 (0..255): the curve Rigol's scope app drives, in steps. A 30 % floor (77, the lowest
+ * value the app ever writes), 40 % at 50 C, 2.5 % per degree above it, 100 % from 74 C. Level 0 is the fan at rest,
+ * level N (1..7) is what the trip at 50 + 4 * (N - 1) C holds. The driver starts the fan at 255; the first zone
+ * update after it loads brings it to the level the temperature asks for.
+ */
+&pwm_fan {
+	cooling-levels = <77 102 127 153 178 204 229 255>;
+};
+
+/*
+ * Both SoC zones step the fan, so it follows the hotter of the CPU and the GPU, as the scope app's controller
+ * follows its hottest sensor. Each trip holds one level (cooling-device = <&pwm_fan N N>); the fan's state is the
+ * highest level any trip of either zone holds, and it falls one step at a time, 2 C below each trip. The critical
+ * trips (115 C, the kernel's orderly power-off) stay the SoC's, and the fan is at 255 from 74 C, far below them.
+ *
+ * nova,thermal-governor: step_wise. This kernel's default governor is power_allocator, which drives only cooling
+ * devices with a power model (the CPU and GPU frequency devices) and never a fan. Under step_wise the CPU zone's own
+ * maps (cpu_alert1, 85 C) throttle the CPU and GPU clocks a step at a time instead of by power budget. The
+ * governor property is read by this kernel's own thermal_of (kernel/patches/0093-...).
+ */
+&cpu_thermal {
+	nova,thermal-governor = "step_wise";
+
+	trips {
+		cpu_fan1: cpu-fan1 {
+			temperature = <50000>;
+			hysteresis = <2000>;
+			type = "active";
+		};
+		cpu_fan2: cpu-fan2 {
+			temperature = <54000>;
+			hysteresis = <2000>;
+			type = "active";
+		};
+		cpu_fan3: cpu-fan3 {
+			temperature = <58000>;
+			hysteresis = <2000>;
+			type = "active";
+		};
+		cpu_fan4: cpu-fan4 {
+			temperature = <62000>;
+			hysteresis = <2000>;
+			type = "active";
+		};
+		cpu_fan5: cpu-fan5 {
+			temperature = <66000>;
+			hysteresis = <2000>;
+			type = "active";
+		};
+		cpu_fan6: cpu-fan6 {
+			temperature = <70000>;
+			hysteresis = <2000>;
+			type = "active";
+		};
+		cpu_fan7: cpu-fan7 {
+			temperature = <74000>;
+			hysteresis = <2000>;
+			type = "active";
+		};
+	};
+
+	cooling-maps {
+		fan1 {
+			trip = <&cpu_fan1>;
+			cooling-device = <&pwm_fan 1 1>;
+		};
+		fan2 {
+			trip = <&cpu_fan2>;
+			cooling-device = <&pwm_fan 2 2>;
+		};
+		fan3 {
+			trip = <&cpu_fan3>;
+			cooling-device = <&pwm_fan 3 3>;
+		};
+		fan4 {
+			trip = <&cpu_fan4>;
+			cooling-device = <&pwm_fan 4 4>;
+		};
+		fan5 {
+			trip = <&cpu_fan5>;
+			cooling-device = <&pwm_fan 5 5>;
+		};
+		fan6 {
+			trip = <&cpu_fan6>;
+			cooling-device = <&pwm_fan 6 6>;
+		};
+		fan7 {
+			trip = <&cpu_fan7>;
+			cooling-device = <&pwm_fan 7 7>;
+		};
+	};
+};
+
+&gpu_thermal {
+	nova,thermal-governor = "step_wise";
+
+	trips {
+		gpu_fan1: gpu-fan1 {
+			temperature = <50000>;
+			hysteresis = <2000>;
+			type = "active";
+		};
+		gpu_fan2: gpu-fan2 {
+			temperature = <54000>;
+			hysteresis = <2000>;
+			type = "active";
+		};
+		gpu_fan3: gpu-fan3 {
+			temperature = <58000>;
+			hysteresis = <2000>;
+			type = "active";
+		};
+		gpu_fan4: gpu-fan4 {
+			temperature = <62000>;
+			hysteresis = <2000>;
+			type = "active";
+		};
+		gpu_fan5: gpu-fan5 {
+			temperature = <66000>;
+			hysteresis = <2000>;
+			type = "active";
+		};
+		gpu_fan6: gpu-fan6 {
+			temperature = <70000>;
+			hysteresis = <2000>;
+			type = "active";
+		};
+		gpu_fan7: gpu-fan7 {
+			temperature = <74000>;
+			hysteresis = <2000>;
+			type = "active";
+		};
+	};
+
+	cooling-maps {
+		fan1 {
+			trip = <&gpu_fan1>;
+			cooling-device = <&pwm_fan 1 1>;
+		};
+		fan2 {
+			trip = <&gpu_fan2>;
+			cooling-device = <&pwm_fan 2 2>;
+		};
+		fan3 {
+			trip = <&gpu_fan3>;
+			cooling-device = <&pwm_fan 3 3>;
+		};
+		fan4 {
+			trip = <&gpu_fan4>;
+			cooling-device = <&pwm_fan 4 4>;
+		};
+		fan5 {
+			trip = <&gpu_fan5>;
+			cooling-device = <&pwm_fan 5 5>;
+		};
+		fan6 {
+			trip = <&gpu_fan6>;
+			cooling-device = <&pwm_fan 6 6>;
+		};
+		fan7 {
+			trip = <&gpu_fan7>;
+			cooling-device = <&pwm_fan 7 7>;
+		};
+	};
+};

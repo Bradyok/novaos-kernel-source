@@ -1,0 +1,62 @@
+From: Brady <brady@aioscilloscope.com>
+Subject: thermal: of: a zone names its governor in the device tree (nova,thermal-governor) (6.12)
+Copyright (C) 2026 Olympian LED, Inc.
+
+A thermal zone defined in the device tree can name its governor with the
+property nova,thermal-governor ("step_wise", "power_allocator", ...) instead
+of taking the kernel's default, the way a platform driver can through
+thermal_zone_params. A board whose default governor is power_allocator can
+then step a fan from trips: power_allocator drives only cooling devices that
+have a power model, and a pwm-fan has none, so a cooling map from a trip to
+a fan does nothing under it. A name no governor is registered under is
+reported once and the default is used; before, the core stored the NULL
+lookup result and the zone's first update dereferenced it.
+
+---
+--- a/drivers/thermal/thermal_of.c
++++ b/drivers/thermal/thermal_of.c
+@@ -217,12 +217,23 @@
+ static void thermal_of_parameters_init(struct device_node *np,
+ 				       struct thermal_zone_params *tzp)
+ {
++	const char *governor;
+ 	int coef[2];
+ 	int ncoef = ARRAY_SIZE(coef);
+ 	int prop, ret;
+ 
+ 	tzp->no_hwmon = true;
+ 
++	/*
++	 * nova,thermal-governor: the zone's governor by name ("step_wise",
++	 * "power_allocator", ...) in place of the kernel's default. A fan
++	 * stepped by trips needs step_wise on a kernel whose default is
++	 * power_allocator, which drives only cooling devices with a power
++	 * model. The string is the device tree's and lives as long as it.
++	 */
++	if (!of_property_read_string(np, "nova,thermal-governor", &governor))
++		tzp->governor_name = governor;
++
+ 	if (!of_property_read_u32(np, "sustainable-power", &prop))
+ 		tzp->sustainable_power = prop;
+ 
+--- a/drivers/thermal/thermal_core.c
++++ b/drivers/thermal/thermal_core.c
+@@ -1511,6 +1511,18 @@
+ 	else
+ 		governor = def_governor;
+ 
++	/*
++	 * A governor name nothing is registered under: the default, said
++	 * once. Stored as NULL, it would be dereferenced at the zone's first
++	 * update.
++	 */
++	if (!governor && tz->tzp && tz->tzp->governor_name) {
++		pr_warn("thermal zone %s: no governor named \"%s\", using %s\n",
++			type, tz->tzp->governor_name,
++			def_governor ? def_governor->name : "none");
++		governor = def_governor;
++	}
++
+ 	result = thermal_set_governor(tz, governor);
+ 	if (result) {
+ 		mutex_unlock(&thermal_governor_lock);

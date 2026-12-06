@@ -1,0 +1,41 @@
+From: Brady <brady@aioscilloscope.com>
+Subject: net: phy: motorcomm: YT8512: negotiate again after the set-up when the reference clock comes in from the PHY (6.12)
+Copyright (C) 2026 Olympian LED, Inc.
+
+On a board that takes the RMII reference clock from the YT8512 / YT8512B
+(the GMAC's clock_in_out = "input"), yt8512_clk_init returns before its
+software reset, so yt8512_config_init asks for no new negotiation, and
+phylib's genphy_config_aneg restarts one only when the advertisement
+register changed. Whatever the PHY resolved on its own after power-on,
+before the MAC was set up, then stands: a board on this BSP's 6.12 kernel
+came up at 10 Mbit/s after every cold start, and at 100 Mbit/s after a cable
+re-plug. The set-up now ends with a restart of auto-negotiation while it is
+enabled, as the "output" path's soft reset already gives. The link then
+comes up about two seconds after the PHY attaches, as after any negotiation.
+
+---
+--- a/drivers/net/phy/motorcomm.c
++++ b/drivers/net/phy/motorcomm.c
+@@ -1719,6 +1719,22 @@
+ 	ret = ytphy_write_ext(phydev, YT8512_EXTREG_SLEEP_CONTROL1, val);
+ 	if (ret < 0)
+ 		return ret;
++
++	/* With the RMII reference clock coming in from the PHY (clock_in_out =
++	 * "input") yt8512_clk_init returns before its software reset, so nothing
++	 * here starts a new negotiation, and phylib restarts one only when the
++	 * advertisement changed. The result the PHY reached on its own after
++	 * power-on (10 Mbit/s on some cold starts) then stands. Negotiate again
++	 * after the set-up, as the soft reset of the "output" path does.
++	 */
++	val = phy_read(phydev, MII_BMCR);
++	if (val < 0)
++		return val;
++	if (val & BMCR_ANENABLE) {
++		ret = genphy_restart_aneg(phydev);
++		if (ret < 0)
++			return ret;
++	}
+ 
+ 	return ret;
+ }

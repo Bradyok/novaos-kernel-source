@@ -1,0 +1,24 @@
+From: Brady <brady@aioscilloscope.com>
+Subject: fdrv: the scan result's putbss label only where a goto uses it (CONFIG_USE_WIRELESS_EXT)
+Copyright (C) 2026 Olympian LED, Inc.
+
+rwnx_rx_scanu_result_ind() jumps to its putbss label only from the
+wireless-extensions scan code (CONFIG_USE_WIRELESS_EXT), which the driver's
+Makefile turns off when the kernel has no CONFIG_WIRELESS_EXT. The label is
+then unused, and a kernel built with CONFIG_WERROR stops the build at
+-Werror=unused-label. The label is now compiled only with that option; what
+the function does is unchanged either way.
+
+---
+--- a/src/USB/driver_fw/drivers/aic8800/aic8800_fdrv/rwnx_msg_rx.c
++++ b/src/USB/driver_fw/drivers/aic8800/aic8800_fdrv/rwnx_msg_rx.c
+@@ -825,7 +825,9 @@
+ #endif
+ 
+     }
++#ifdef CONFIG_USE_WIRELESS_EXT
+ putbss:
++#endif
+     if (bss != NULL)
+ #if LINUX_VERSION_CODE < KERNEL_VERSION(3, 9, 0)
+ 	cfg80211_put_bss(bss);
